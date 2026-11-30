@@ -144,8 +144,6 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (Platform.OS === 'android') {
       RNStatusBar.setBarStyle('dark-content');
-      RNStatusBar.setBackgroundColor(colors.background);
-      RNStatusBar.setTranslucent(false);
     }
   }, []);
 

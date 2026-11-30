@@ -63,7 +63,7 @@ export default function LoginScreen() {
   }, []);
 
   // References
-  const passwordInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // Shake animation for error validation feedback
   const [shakeAnim] = useState(() => new Animated.Value(0));
