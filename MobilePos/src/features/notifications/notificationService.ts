@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { isRunningInExpoGo } from 'expo';
 import { supabase } from '@/lib/supabaseClient';
+import { toLocalYmd } from '@/lib/reporting';
 import { reportsApi } from '../reports/reportsApi';
 import { notificationStorage } from './notificationStorage';
 import type {
@@ -131,10 +132,10 @@ export const notificationService = {
           },
         });
 
-        // Channel for 6:00 PM Daily Sales Summary
+        // Channel for 10:00 PM Daily Sales Summary
         await Notifications.setNotificationChannelAsync('daily_summary', {
-          name: 'Daily 6:00 PM Sales Summary',
-          description: 'Daily evening business performance summary',
+          name: 'Daily 10:00 PM Sales Summary',
+          description: 'Daily night business performance summary at 10:00 PM',
           importance: Notifications.AndroidImportance.MAX,
           lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
           sound: 'default',
@@ -159,7 +160,7 @@ export const notificationService = {
   },
 
   /**
-   * Schedules a daily 6:00 PM notification on the OS level
+   * Schedules a daily 10:00 PM notification on the OS level
    */
   scheduleDaily6PMSummaryTrigger: async (): Promise<void> => {
     try {
@@ -174,11 +175,11 @@ export const notificationService = {
         }
       }
 
-      // Schedule at 18:00 (6:00 PM) daily
+      // Schedule at 22:00 (10:00 PM) daily
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: '📊 Daily Sales Summary (6:00 PM)',
-          body: "It's 6:00 PM! Check today's sales summary and performance metrics.",
+          title: '📊 Daily Sales Summary (10:00 PM)',
+          body: "It's 10:00 PM! Check today's sales summary and performance metrics.",
           data: { type: 'daily_summary' },
           sound: 'default',
           priority: Notifications.AndroidNotificationPriority?.MAX ?? 'max',
@@ -186,13 +187,13 @@ export const notificationService = {
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour: 18,
+          hour: 22,
           minute: 0,
           channelId: 'daily_summary',
         },
       });
     } catch (e) {
-      console.warn('Could not schedule 6 PM daily summary trigger:', e);
+      console.warn('Could not schedule 10 PM daily summary trigger:', e);
     }
   },
 
@@ -288,7 +289,7 @@ export const notificationService = {
   },
 
   /**
-   * Evaluates and dispatches the 6:00 PM sales summary if conditions are met
+   * Evaluates and dispatches the 10:00 PM sales summary if conditions are met
    */
   checkAndTrigger6PMSummary: async (
     branchId: string,
@@ -300,10 +301,10 @@ export const notificationService = {
 
     const now = new Date();
     const currentHour = now.getHours();
-    const todayKey = now.toISOString().slice(0, 10); // YYYY-MM-DD
+    const todayKey = toLocalYmd(now); // Local YYYY-MM-DD
 
-    // Must be after 6 PM (18:00) unless forced
-    if (!force && currentHour < 18) {
+    // Must be at or after 10:00 PM (22:00) unless forced
+    if (!force && currentHour < 22) {
       return null;
     }
 
@@ -314,16 +315,18 @@ export const notificationService = {
     }
 
     try {
-      const report = await reportsApi.getReportData(branchId, 'today');
+      const report = await reportsApi.getReportData(branchId, 'today', undefined, {
+        skipInventory: true,
+      });
       const totalSales = Math.round(report?.stats?.totalSales ?? 0);
       const totalOrders = report?.stats?.totalOrders ?? 0;
       const profitMargin = report?.stats?.profitMargin ?? 0;
 
-      const title = '📊 Daily Sales Summary (6:00 PM)';
+      const title = '📊 Daily Sales Summary (10:00 PM)';
       const body =
         totalOrders > 0
           ? `Today's Total: Rs. ${totalSales.toLocaleString()} across ${totalOrders} orders (Margin: ${profitMargin}%).`
-          : "No orders recorded yet today before 6:00 PM.";
+          : 'No orders recorded today before 10:00 PM.';
 
       const notif = await notificationService.dispatchNotification({
         category: 'daily_summary',

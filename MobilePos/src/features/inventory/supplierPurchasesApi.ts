@@ -54,25 +54,27 @@ export const supplierPurchasesApi = {
   getPurchases: async (branchId: string): Promise<SupplierPurchasesResponse> => {
     const shopId = requireBranchId(branchId);
 
-    // 1. Fetch expenses for stock purchases
-    const { data: expensesData, error: expError } = await supabase
-      .from('expenses')
-      .select('*')
-      .eq('shop_id', shopId)
-      .or('category.eq.Stock Purchase,description.ilike.%Stock Purchase%')
-      .order('created_at', { ascending: false });
+    // Fetch expenses and stock_movements sync_queue in parallel for faster loading
+    const [{ data: expensesData, error: expError }, { data: syncQueueData, error: syncError }] =
+      await Promise.all([
+        supabase
+          .from('expenses')
+          .select('id, description, category, amount, expense_date, created_at')
+          .eq('shop_id', shopId)
+          .or('category.eq.Stock Purchase,description.ilike.%Stock Purchase%')
+          .order('created_at', { ascending: false })
+          .limit(300),
+        supabase
+          .from('sync_queue')
+          .select('id, payload, created_at')
+          .eq('table_name', 'stock_movements')
+          .order('created_at', { ascending: false })
+          .limit(300),
+      ]);
 
     if (expError) {
       console.warn('[SupplierPurchasesApi] Expenses fetch error:', expError.message);
     }
-
-    // 2. Fetch sync_queue records for stock movements (has rich payload from POS)
-    const { data: syncQueueData, error: syncError } = await supabase
-      .from('sync_queue')
-      .select('*')
-      .eq('table_name', 'stock_movements')
-      .order('created_at', { ascending: false });
-
     if (syncError) {
       console.warn('[SupplierPurchasesApi] SyncQueue fetch error:', syncError.message);
     }
@@ -113,8 +115,8 @@ export const supplierPurchasesApi = {
       let productName = 'Stock Item';
       let quantity = 1;
       let unit = 'pcs';
-      let supplierName = exp.supplier_name || 'General Supplier';
-      let paymentMethod = exp.payment_method || 'CASH';
+      let supplierName = 'General Supplier';
+      let paymentMethod = 'CASH';
 
       if (match) {
         productName = match[1]?.trim() || productName;
@@ -144,7 +146,6 @@ export const supplierPurchasesApi = {
         costPerUnit,
         totalCost,
         paymentMethod,
-        invoiceNo: exp.invoice_no || undefined,
         date: formatDate(exp.created_at || exp.expense_date),
         time: formatTime(exp.created_at),
         createdAt: exp.created_at || new Date().toISOString(),

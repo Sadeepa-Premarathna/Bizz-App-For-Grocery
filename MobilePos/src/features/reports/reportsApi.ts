@@ -261,10 +261,10 @@ const fetchInventory = (branchId: string) =>
   fetchAllRows<RawInventoryRow>(() =>
     supabase
       .from('inventory')
-      .select('quantity, min_quantity, products!inner(shop_id)')
+      .select('id, quantity, min_quantity, products!inner(shop_id)')
       .eq('products.shop_id', branchId)
-      // Only columns known to exist are used; a branch rarely has >1000 items.
-      .order('quantity', { ascending: true }) as never
+      .order('quantity', { ascending: true })
+      .order('id', { ascending: true }) as never
   );
 
 export const reportsApi = {
@@ -276,7 +276,8 @@ export const reportsApi = {
   getReportData: async (
     branchId: string,
     filter: ReportFilterType,
-    customRange?: CustomDateRange
+    customRange?: CustomDateRange,
+    options?: { skipInventory?: boolean }
   ): Promise<ReportResponse> => {
     const shopId = requireBranchId(branchId);
     const now = new Date();
@@ -292,7 +293,7 @@ export const reportsApi = {
       ),
       fetchOrders(shopId, previous, 'id, total_amount, status, created_at'),
       fetchExpensesInWindow(shopId, { start: previous.start, end: current.end }, 'id, amount, expense_date, created_at, category'),
-      fetchInventory(shopId),
+      options?.skipInventory ? Promise.resolve([] as RawInventoryRow[]) : fetchInventory(shopId),
     ]);
 
     const inRange = (r: DateRange) => (row: RawExpenseRow) => {

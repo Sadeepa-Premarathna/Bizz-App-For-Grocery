@@ -62,6 +62,7 @@ export default function DashboardScreen() {
   const [inventoryItems, setInventoryItems] = useState<InventoryRow[]>([]);
   const [loadingInventory, setLoadingInventory] = useState(true);
   const [stockSearch, setStockSearch] = useState('');
+  const [stockVisibleCount, setStockVisibleCount] = useState(40);
   type StockCardFilter = 'all' | 'low' | 'out';
   const [stockFilterType, setStockFilterType] = useState<StockCardFilter>('all');
   const [stockFilterModalVisible, setStockFilterModalVisible] = useState(false);
@@ -115,7 +116,7 @@ export default function DashboardScreen() {
     () =>
       Promise.allSettled([
         inventoryApi.search(branchId, ''),
-        reportsApi.getReportData(branchId, 'today'),
+        reportsApi.getReportData(branchId, 'today', undefined, { skipInventory: true }),
         productsApi.getCategories(branchId),
         cashSessionApi.getTodaySession(branchId),
         creditCustomersApi.getOverview(branchId),
@@ -1023,11 +1024,14 @@ export default function DashboardScreen() {
         </View>
       ) : (
         <View style={styles.stockList}>
-          {filteredStock.map((item) => {
+          {filteredStock.slice(0, stockVisibleCount).map((item, idx) => {
             const isOut = (Number(item.quantity) || 0) <= 0;
             const isLow = !isOut && (Number(item.quantity) || 0) <= (Number(item.min_quantity) || 0);
             return (
-              <View key={item.products.item_code} style={styles.stockItemCard}>
+              <View
+                key={`${item.products.item_code || item.products.name}-${idx}`}
+                style={styles.stockItemCard}
+              >
                 <View style={styles.stockItemLeft}>
                   <Text style={styles.stockItemName}>{item.products.name}</Text>
                   <View style={styles.codeRow}>
@@ -1072,6 +1076,18 @@ export default function DashboardScreen() {
               </View>
             );
           })}
+          {filteredStock.length > stockVisibleCount && (
+            <TouchableOpacity
+              style={styles.loadMoreStockBtn}
+              onPress={() => setStockVisibleCount((prev) => prev + 50)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.loadMoreStockText}>
+                Load More ({filteredStock.length - stockVisibleCount} remaining)
+              </Text>
+              <Ionicons name="chevron-down" size={16} color={colors.primary} />
+            </TouchableOpacity>
+          )}
         </View>
       )}
     </ScrollView>
@@ -1197,7 +1213,7 @@ export default function DashboardScreen() {
           <View style={styles.notificationRow}>
             <View style={styles.notificationInfo}>
               <Text style={styles.notificationTitle}>Daily Sales Summary</Text>
-              <Text style={styles.notificationSubtitle}>Income recap sent every evening after 6:00 pm</Text>
+              <Text style={styles.notificationSubtitle}>Income recap sent every night at 10:00 pm</Text>
             </View>
             <Switch
               value={notificationSettings.dailyClosingAlerts}
@@ -2722,5 +2738,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: fonts.bold,
     color: '#B45309',
+  },
+  loadMoreStockBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySurface,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 14,
+    paddingVertical: 12,
+    marginTop: 4,
+  },
+  loadMoreStockText: {
+    fontSize: 13.5,
+    fontFamily: fonts.bold,
+    color: colors.primary,
   },
 });

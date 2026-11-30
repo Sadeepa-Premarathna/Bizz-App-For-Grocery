@@ -27,9 +27,10 @@ export const inventoryApi = {
     const rows = await fetchAllRows<Pick<InventoryRow, 'quantity' | 'min_quantity'>>(() =>
       supabase
         .from('inventory')
-        .select('quantity, min_quantity, products!inner(shop_id)')
+        .select('id, quantity, min_quantity, products!inner(shop_id)')
         .eq('products.shop_id', shopId)
-        .order('quantity', { ascending: true }) as never
+        .order('quantity', { ascending: true })
+        .order('id', { ascending: true }) as never
     );
 
     return {
@@ -55,7 +56,7 @@ export const inventoryApi = {
     const rows = await fetchAllRows<InventoryRow>(() => {
       let query = supabase
         .from('inventory')
-        .select('quantity, min_quantity, products!inner(name, item_code, unit, shop_id, category_id)')
+        .select('id, quantity, min_quantity, products!inner(name, item_code, unit, shop_id, category_id)')
         .eq('products.shop_id', shopId);
 
       if (term) {
@@ -71,7 +72,7 @@ export const inventoryApi = {
         // narrow to in-stock rows here and finish the check below.
         query = query.gt('quantity', 0);
       }
-      return query.order('quantity', { ascending: true }) as never;
+      return query.order('quantity', { ascending: true }).order('id', { ascending: true }) as never;
     });
 
     return stockFilter === 'low' ? rows.filter(isLowStock) : rows;

@@ -189,7 +189,7 @@ export const NotificationModal: React.FC = () => {
             onPress={() => setActiveFilter('summary')}
           >
             <Text style={[styles.filterPillText, activeFilter === 'summary' && styles.filterPillTextActive]}>
-              6 PM Summary
+              10 PM Summary
             </Text>
           </TouchableOpacity>
         </View>
@@ -208,7 +208,7 @@ export const NotificationModal: React.FC = () => {
               </View>
               <Text style={styles.emptyTitle}>No Notifications Yet</Text>
               <Text style={styles.emptySubtitle}>
-                Live notifications for Orders, Stock changes, Low Stock warnings, and 6 PM Sales Summaries will appear here.
+                Live notifications for Orders, Stock changes, Low Stock warnings, and 10 PM Sales Summaries will appear here.
               </Text>
             </View>
           }

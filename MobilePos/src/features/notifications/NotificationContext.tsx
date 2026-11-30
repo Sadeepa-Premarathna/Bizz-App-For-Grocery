@@ -85,7 +85,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
   }, []);
 
-  // Check 6:00 PM summary periodically
+  // Check 10:00 PM summary periodically
   useEffect(() => {
     if (!branchId) return;
 
@@ -97,7 +97,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
     });
 
-    // Check every 30 seconds for passing 18:00
+    // Check every 60 seconds for passing 22:00 (10:00 PM)
     const interval = setInterval(() => {
       notificationService.checkAndTrigger6PMSummary(branchId, settingsRef.current).then((notif) => {
         if (notif) {
@@ -105,7 +105,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           showToast(notif);
         }
       });
-    }, 30000);
+    }, 60000);
 
     return () => clearInterval(interval);
   }, [branchId, showToast]);
@@ -228,7 +228,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       } catch {
         // Silent catch for network drops
       }
-    }, 15000);
+    }, 30000);
 
     // 3. Inventory Realtime Channel
     const inventoryChannel = supabase
@@ -385,7 +385,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           notif = await notificationService.dispatchNotification({
             category: 'daily_summary',
             severity: 'info',
-            title: '📊 Daily Sales Summary (6:00 PM)',
+            title: '📊 Daily Sales Summary (10:00 PM)',
             body: "Today's Total: Rs. 48,250 across 34 orders (Margin: 42%).",
             branchId,
             channelId: 'daily_summary',

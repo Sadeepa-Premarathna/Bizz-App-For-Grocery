@@ -30,7 +30,7 @@ export interface NotificationSettings {
   orderAlerts: boolean;        // Send notification for every new order
   stockUpdateAlerts: boolean;  // Send notification for every stock adjustment
   lowStockAlerts: boolean;      // Send warning notification for low stock & out of stock
-  dailyClosingAlerts: boolean;  // Send sales summary notification after 6:00 PM
+  dailyClosingAlerts: boolean;  // Send sales summary notification at 10:00 PM
 }
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
