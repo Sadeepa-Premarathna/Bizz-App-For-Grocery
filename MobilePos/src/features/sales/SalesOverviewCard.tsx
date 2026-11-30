@@ -5,8 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Platform,
-  Dimensions,
+  useWindowDimensions,
   LayoutChangeEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -60,10 +59,10 @@ export default function SalesOverviewCard({
   actionLabel,
   onActionPress,
 }: SalesOverviewCardProps) {
+  const { width: windowWidth } = useWindowDimensions();
   // Card layout width for responsive chart spacing
-  const [chartContainerWidth, setChartContainerWidth] = useState<number>(() => {
-    return Dimensions.get('window').width - 48; // padding 24 * 2
-  });
+  const [measuredWidth, setMeasuredWidth] = useState<number>(0);
+  const chartContainerWidth = measuredWidth > 0 ? measuredWidth : Math.max(windowWidth - 48, 240);
 
   // Format currency helper
   const formatRs = useCallback((num: number) => {
@@ -74,7 +73,7 @@ export default function SalesOverviewCard({
   const onCardLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
     if (width > 0) {
-      setChartContainerWidth(width);
+      setMeasuredWidth(width);
     }
   };
 

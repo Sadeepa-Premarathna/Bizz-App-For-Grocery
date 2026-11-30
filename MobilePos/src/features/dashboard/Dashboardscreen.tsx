@@ -249,7 +249,6 @@ export default function DashboardScreen() {
     return 'Good evening';
   }, []);
 
-  const userName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Owner';
   const currentUserName = currentUser?.name;
   const userInitials = useMemo(() => {
     if (!currentUserName) return 'OD';
@@ -532,7 +531,7 @@ export default function DashboardScreen() {
             <View style={styles.heroLabelGroup}>
               <View style={styles.heroSparkleCircle}>
               </View>
-              <Text style={styles.heroOverline}>TODAY'S NET SALES</Text>
+              <Text style={styles.heroOverline}>TODAY&apos;S NET SALES</Text>
             </View>
 
             <View

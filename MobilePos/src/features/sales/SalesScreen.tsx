@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
-  Platform,
   Modal,
   TextInput,
   Animated,
@@ -136,20 +135,8 @@ export default function SalesScreen() {
   }, [activeFilter, isViewingToday]);
 
   // Smooth animated transition for date swiping
-  const translateX = useRef(new Animated.Value(0)).current;
-  const swipeOpacity = useRef(new Animated.Value(1)).current;
-
-  const handlePreviousRef = useRef(handlePrevious);
-  handlePreviousRef.current = handlePrevious;
-
-  const handleNextRef = useRef(handleNext);
-  handleNextRef.current = handleNext;
-
-  const isViewingTodayRef = useRef(isViewingToday);
-  isViewingTodayRef.current = isViewingToday;
-
-  const activeFilterRef = useRef(activeFilter);
-  activeFilterRef.current = activeFilter;
+  const [translateX] = useState(() => new Animated.Value(0));
+  const [swipeOpacity] = useState(() => new Animated.Value(1));
 
   // PanResponder to intercept horizontal screen swipes without breaking vertical scroll
   const panResponder = useMemo(
@@ -158,14 +145,14 @@ export default function SalesScreen() {
         onStartShouldSetPanResponder: () => false,
         onStartShouldSetPanResponderCapture: () => false,
         onMoveShouldSetPanResponder: (_evt, gestureState) => {
-          if (activeFilterRef.current === 'custom') return false;
+          if (activeFilter === 'custom') return false;
           return (
             Math.abs(gestureState.dx) > 14 &&
             Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.3
           );
         },
         onMoveShouldSetPanResponderCapture: (_evt, gestureState) => {
-          if (activeFilterRef.current === 'custom') return false;
+          if (activeFilter === 'custom') return false;
           return (
             Math.abs(gestureState.dx) > 14 &&
             Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.3
@@ -194,7 +181,7 @@ export default function SalesScreen() {
                 useNativeDriver: true,
               }),
             ]).start(() => {
-              handlePreviousRef.current();
+              handlePrevious();
               translateX.setValue(-180);
               Animated.parallel([
                 Animated.spring(translateX, {
@@ -212,7 +199,7 @@ export default function SalesScreen() {
             });
           } else if (isSwipeLeft) {
             // Swiped left -> go forward in time to next day / period
-            if (!isViewingTodayRef.current) {
+            if (!isViewingToday) {
               Animated.parallel([
                 Animated.timing(translateX, {
                   toValue: -180,
@@ -225,7 +212,7 @@ export default function SalesScreen() {
                   useNativeDriver: true,
                 }),
               ]).start(() => {
-                handleNextRef.current();
+                handleNext();
                 translateX.setValue(180);
                 Animated.parallel([
                   Animated.spring(translateX, {
@@ -269,7 +256,7 @@ export default function SalesScreen() {
           }).start();
         },
       }),
-    [translateX, swipeOpacity]
+    [translateX, swipeOpacity, activeFilter, isViewingToday, handlePrevious, handleNext]
   );
 
   // Load Sales Data
@@ -291,7 +278,6 @@ export default function SalesScreen() {
   );
 
   useEffect(() => {
-    setLoading(true);
     let isCancelled = false;
     salesApi
       .getSalesData(
@@ -482,7 +468,7 @@ export default function SalesScreen() {
           activeOpacity={0.8}
         >
           <Ionicons name="arrow-undo" size={13} color="#059669" />
-          <Text style={styles.jumpTodayText}>Return to Today's Live Sales</Text>
+          <Text style={styles.jumpTodayText}>Return to Today&apos;s Live Sales</Text>
         </TouchableOpacity>
       )}
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   RefreshControl,
   Modal,
   TextInput,
-  Dimensions,
+  useWindowDimensions,
   LayoutChangeEvent,
   Alert,
   Animated,
@@ -83,10 +83,10 @@ export default function ExpensesScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reportData, setReportData] = useState<ExpensesReportResponse | null>(null);
 
+  const { width: windowWidth } = useWindowDimensions();
   // Card layout width for responsive chart spacing
-  const [chartContainerWidth, setChartContainerWidth] = useState<number>(() => {
-    return Dimensions.get('window').width - 48;
-  });
+  const [measuredChartWidth, setMeasuredChartWidth] = useState<number>(0);
+  const chartContainerWidth = measuredChartWidth > 0 ? measuredChartWidth : Math.max(windowWidth - 48, 240);
 
   // Selected Expense for Detail Modal
   const [selectedExpense, setSelectedExpense] = useState<ExpenseRecord | null>(null);
@@ -173,20 +173,8 @@ export default function ExpensesScreen() {
   }, [activeFilter, isViewingToday]);
 
   // Smooth animated transition for date swiping
-  const translateX = useRef(new Animated.Value(0)).current;
-  const swipeOpacity = useRef(new Animated.Value(1)).current;
-
-  const handlePreviousRef = useRef(handlePrevious);
-  handlePreviousRef.current = handlePrevious;
-
-  const handleNextRef = useRef(handleNext);
-  handleNextRef.current = handleNext;
-
-  const isViewingTodayRef = useRef(isViewingToday);
-  isViewingTodayRef.current = isViewingToday;
-
-  const activeFilterRef = useRef(activeFilter);
-  activeFilterRef.current = activeFilter;
+  const [translateX] = useState(() => new Animated.Value(0));
+  const [swipeOpacity] = useState(() => new Animated.Value(1));
 
   // PanResponder to intercept horizontal screen swipes without breaking vertical scroll
   const panResponder = useMemo(
@@ -195,14 +183,14 @@ export default function ExpensesScreen() {
         onStartShouldSetPanResponder: () => false,
         onStartShouldSetPanResponderCapture: () => false,
         onMoveShouldSetPanResponder: (_evt, gestureState) => {
-          if (activeFilterRef.current === 'custom') return false;
+          if (activeFilter === 'custom') return false;
           return (
             Math.abs(gestureState.dx) > 14 &&
             Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.3
           );
         },
         onMoveShouldSetPanResponderCapture: (_evt, gestureState) => {
-          if (activeFilterRef.current === 'custom') return false;
+          if (activeFilter === 'custom') return false;
           return (
             Math.abs(gestureState.dx) > 14 &&
             Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.3
@@ -231,7 +219,7 @@ export default function ExpensesScreen() {
                 useNativeDriver: true,
               }),
             ]).start(() => {
-              handlePreviousRef.current();
+              handlePrevious();
               translateX.setValue(-180);
               Animated.parallel([
                 Animated.spring(translateX, {
@@ -249,7 +237,7 @@ export default function ExpensesScreen() {
             });
           } else if (isSwipeLeft) {
             // Swiped left -> go forward in time to next day / period
-            if (!isViewingTodayRef.current) {
+            if (!isViewingToday) {
               Animated.parallel([
                 Animated.timing(translateX, {
                   toValue: -180,
@@ -262,7 +250,7 @@ export default function ExpensesScreen() {
                   useNativeDriver: true,
                 }),
               ]).start(() => {
-                handleNextRef.current();
+                handleNext();
                 translateX.setValue(180);
                 Animated.parallel([
                   Animated.spring(translateX, {
@@ -306,7 +294,7 @@ export default function ExpensesScreen() {
           }).start();
         },
       }),
-    [translateX, swipeOpacity]
+    [translateX, swipeOpacity, activeFilter, isViewingToday, handlePrevious, handleNext]
   );
 
   // Load Expenses Data from live Supabase table
@@ -405,7 +393,7 @@ export default function ExpensesScreen() {
   const onCardLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
     if (width > 0) {
-      setChartContainerWidth(width);
+      setMeasuredChartWidth(width);
     }
   };
 
@@ -550,7 +538,7 @@ export default function ExpensesScreen() {
           activeOpacity={0.8}
         >
           <Ionicons name="arrow-undo" size={13} color="#D97706" />
-          <Text style={styles.jumpTodayText}>Return to Today's Live Expenses</Text>
+          <Text style={styles.jumpTodayText}>Return to Today&apos;s Live Expenses</Text>
         </TouchableOpacity>
       )}
 

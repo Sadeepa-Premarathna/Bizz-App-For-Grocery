@@ -5,7 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   Modal,
-  Platform,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/constants/colors';
@@ -174,7 +174,11 @@ export default function CashDrawerCard({
               </TouchableOpacity>
             </View>
 
-            {/* Cash in Drawer Big Banner */}
+            {/* Cash in Drawer Big Banner + Breakdown (Scrollable on small screens) */}
+            <ScrollView
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              showsVerticalScrollIndicator={false}
+            >
             <View style={styles.modalBalanceBanner}>
               <Text style={styles.modalBalanceLabel}>CURRENT EXPECTED CASH</Text>
               <Text style={styles.modalBalanceValue}>{formatCurrency(cashInDrawer)}</Text>
@@ -189,7 +193,7 @@ export default function CashDrawerCard({
               <View style={styles.breakdownRow}>
                 <View style={styles.breakdownLeft}>
                   <View style={[styles.breakdownDot, { backgroundColor: '#F59E0B' }]} />
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.breakdownRowTitle}>Morning Opening Float</Text>
                     <Text style={styles.breakdownRowSub}>
                       {hasActiveSession
@@ -207,7 +211,7 @@ export default function CashDrawerCard({
               <View style={styles.breakdownRow}>
                 <View style={styles.breakdownLeft}>
                   <View style={[styles.breakdownDot, { backgroundColor: '#10B981' }]} />
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.breakdownRowTitle}>Today Cash Sales</Text>
                     <Text style={styles.breakdownRowSub}>Received from paid cash orders</Text>
                   </View>
@@ -221,7 +225,7 @@ export default function CashDrawerCard({
               <View style={styles.breakdownRow}>
                 <View style={styles.breakdownLeft}>
                   <View style={[styles.breakdownDot, { backgroundColor: '#EF4444' }]} />
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.breakdownRowTitle}>Today Cash Expenses</Text>
                     <Text style={styles.breakdownRowSub}>Petty cash paid for store expenses</Text>
                   </View>
@@ -258,6 +262,7 @@ export default function CashDrawerCard({
                 <Text style={styles.notesText}>{notes}</Text>
               </View>
             ) : null}
+            </ScrollView>
 
             {/* Close Button */}
             <TouchableOpacity
@@ -459,6 +464,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
+    maxHeight: '85%',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 22,

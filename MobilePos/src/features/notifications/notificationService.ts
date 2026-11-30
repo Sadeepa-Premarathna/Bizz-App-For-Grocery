@@ -33,6 +33,7 @@ function getNotifications(): typeof import('expo-notifications') | null {
   }
 
   try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require('expo-notifications');
     mod.setNotificationHandler({
       handleNotification: async () => ({

@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNotifications } from './NotificationContext';
 import { colors } from '@/constants/colors';
 import { fonts } from '@/constants/fonts';
-import type { AppNotification, NotificationCategoryType } from './notificationTypes';
+import type { AppNotification } from './notificationTypes';
 
 type FilterType = 'all' | 'order' | 'inventory' | 'summary';
 

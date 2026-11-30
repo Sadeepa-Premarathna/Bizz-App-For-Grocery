@@ -884,11 +884,13 @@ const styles = StyleSheet.create({
   },
   dateInputsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     marginBottom: 20,
   },
   dateInputCol: {
     flex: 1,
+    minWidth: 120,
   },
   inputLabel: {
     fontSize: 10,

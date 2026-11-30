@@ -10,6 +10,7 @@ import {
   TextInput,
   Modal,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useBranch } from '../branches/BranchContext';
@@ -56,28 +57,50 @@ export default function SupplierPurchasesScreen() {
   }, [branchId]);
 
   useEffect(() => {
-    setLoading(true);
-    loadPurchases();
-  }, [loadPurchases]);
+    let cancelled = false;
+    supplierPurchasesApi
+      .getPurchases(branchId)
+      .then((res) => {
+        if (!cancelled) {
+          setData(res);
+          setLoadError(null);
+          setLoading(false);
+          setRefreshing(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setData(null);
+          setLoadError(describeLoadError(err));
+          setLoading(false);
+          setRefreshing(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [branchId]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     loadPurchases();
   }, [loadPurchases]);
 
+  const records = data?.records;
+
   // Unique list of suppliers for filter pills
   const suppliersList = useMemo(() => {
     const set = new Set<string>();
-    (data?.records || []).forEach((r) => {
+    (records ?? []).forEach((r) => {
       if (r.supplierName) set.add(r.supplierName);
     });
     return ['all', ...Array.from(set)];
-  }, [data?.records]);
+  }, [records]);
 
   // Filtered records by search and supplier pill
   const filteredRecords = useMemo(() => {
-    if (!data?.records) return [];
-    let list = data.records;
+    if (!records) return [];
+    let list = records;
 
     if (selectedSupplierFilter !== 'all') {
       list = list.filter((r) => r.supplierName === selectedSupplierFilter);
@@ -95,7 +118,7 @@ export default function SupplierPurchasesScreen() {
     }
 
     return list;
-  }, [data?.records, selectedSupplierFilter, searchQuery]);
+  }, [records, selectedSupplierFilter, searchQuery]);
 
   // Filtered summary calculations
   const filteredTotalCost = useMemo(() => {
@@ -103,7 +126,7 @@ export default function SupplierPurchasesScreen() {
   }, [filteredRecords]);
 
   return (
-    <View style={styles.rootWrapper}>
+    <SafeAreaView style={styles.rootWrapper} edges={['top', 'left', 'right']}>
       <AppBackground />
 
       <ScrollView
@@ -335,7 +358,11 @@ export default function SupplierPurchasesScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Total Paid Hero */}
+            {/* Total Paid Hero + Details Breakdown (Scrollable on small screens) */}
+            <ScrollView
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              showsVerticalScrollIndicator={false}
+            >
             <View style={styles.modalHeroBox}>
               <Text style={styles.modalHeroLabel}>TOTAL AMOUNT PAID</Text>
               <Text style={styles.modalHeroAmount}>
@@ -380,6 +407,7 @@ export default function SupplierPurchasesScreen() {
                 </View>
               )}
             </View>
+            </ScrollView>
 
             {/* Close Button */}
             <TouchableOpacity
@@ -392,7 +420,7 @@ export default function SupplierPurchasesScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -405,8 +433,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 48,
+    paddingHorizontal: 18,
+    paddingTop: 12,
     paddingBottom: 40,
   },
   header: {
@@ -726,6 +754,8 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: '100%',
+    maxWidth: 420,
+    maxHeight: '85%',
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 20,

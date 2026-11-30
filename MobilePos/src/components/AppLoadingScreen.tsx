@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Animated,
-  Dimensions,
+  useWindowDimensions,
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,16 +14,15 @@ import { StatusBar } from 'expo-status-bar';
 
 import { fonts } from '@/constants/fonts';
 
-const { width } = Dimensions.get('window');
-const LOGO_SIZE = Math.min(width * 0.6, 240);
-
 interface AppLoadingScreenProps {
   message?: string;
 }
 
 export default function AppLoadingScreen({ message }: AppLoadingScreenProps) {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.92)).current;
+  const { width } = useWindowDimensions();
+  const logoSize = Math.min(width * 0.6, 240);
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [scaleAnim] = useState(() => new Animated.Value(0.92));
 
   useEffect(() => {
     Animated.parallel([
@@ -51,6 +50,8 @@ export default function AppLoadingScreen({ message }: AppLoadingScreenProps) {
           style={[
             styles.logoContainer,
             {
+              width: logoSize,
+              height: logoSize,
               opacity: fadeAnim,
               transform: [{ scale: scaleAnim }],
             },
@@ -93,8 +94,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   logoContainer: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
