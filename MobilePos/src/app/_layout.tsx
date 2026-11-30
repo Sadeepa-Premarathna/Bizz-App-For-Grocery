@@ -93,9 +93,7 @@ function RootNavigation() {
 
     if (!currentUser && !isAuthRoute) {
       router.replace('/login');
-    } else if (currentUser && !currentBranch && !isBranchRoute) {
-      router.replace('/select-branch');
-    } else if (currentUser && currentBranch && (isAuthRoute || isBranchRoute)) {
+    } else if (currentUser && (isAuthRoute || isBranchRoute)) {
       router.replace('/');
     }
   }, [currentUser, currentBranch, loading, requiresDeviceUnlock, segments, router]);

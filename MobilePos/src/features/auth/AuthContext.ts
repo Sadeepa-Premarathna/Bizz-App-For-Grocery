@@ -69,7 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const user = await authApi.loginWithEmail(email, password);
     if (!user) return false;
 
-    await storage.clearBranch(); // Force branch selection on each login
     await storage.setUser(user);
     setCurrentUser(user);
     setRequiresDeviceUnlock(false);
@@ -82,7 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await storage.clearUser();
-    await storage.clearBranch(); // force branch re-selection on next login too
     setCurrentUser(null);
     setRequiresDeviceUnlock(false);
   }, []);

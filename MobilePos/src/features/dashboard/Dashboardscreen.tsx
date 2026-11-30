@@ -23,12 +23,11 @@ import { useBranch } from '../branches/BranchContext';
 import { useAuth } from '../auth/AuthContext';
 import { inventoryApi } from '../inventory/inventoryApi';
 import { productsApi } from '../products/productsApi';
-import { branchesApi } from '../branches/branchApi';
 import { colors } from '@/constants/colors';
 import { fonts } from '@/constants/fonts';
 import { supabase } from '@/lib/supabaseClient';
 import LoadErrorBanner, { describeLoadError } from '@/components/LoadErrorBanner';
-import type { InventoryRow, Category, Branch } from '@/lib/types';
+import type { InventoryRow, Category } from '@/lib/types';
 import SalesScreen from '../sales/SalesScreen';
 import ExpensesScreen from '../expenses/ExpensesScreen';
 import ReportsScreen from '../reports/ReportsScreen';
@@ -48,7 +47,7 @@ type ActiveTab = 'home' | 'sales' | 'expenses' | 'stock' | 'reports' | 'profile'
 export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { currentBranch, selectBranch, clearBranch } = useBranch();
+  const { currentBranch } = useBranch();
   const { currentUser, logout } = useAuth();
   const {
     settings: notificationSettings,
@@ -58,11 +57,6 @@ export default function DashboardScreen() {
   } = useNotifications();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
-
-  // Branches list & active register switching
-  const [allBranches, setAllBranches] = useState<Branch[]>([]);
-  const [loadingBranches, setLoadingBranches] = useState(true);
-  const [switchingBranchId, setSwitchingBranchId] = useState<string | null>(null);
 
   // Inventory / Stock data
   const [inventoryItems, setInventoryItems] = useState<InventoryRow[]>([]);
@@ -285,38 +279,6 @@ export default function DashboardScreen() {
     return 'Rs ' + num.toLocaleString();
   }, []);
 
-  // Load all active branches for Profile tab
-  useEffect(() => {
-    branchesApi
-      .getActive()
-      .then((data) => {
-        setAllBranches(data);
-      })
-      .catch((err) => {
-        console.error('Failed to load branches for profile:', err);
-      })
-      .finally(() => {
-        setLoadingBranches(false);
-      });
-  }, []);
-
-  const handleSelectBranch = async (branch: Branch) => {
-    if (branch.id === currentBranch?.id) return;
-    try {
-      setSwitchingBranchId(branch.id);
-      await selectBranch(branch);
-    } catch (err) {
-      console.error('Failed to switch branch:', err);
-    } finally {
-      setSwitchingBranchId(null);
-    }
-  };
-
-  const handleSwitchBranch = async () => {
-    await clearBranch();
-    router.replace('/select-branch');
-  };
-
   const handleLogout = async () => {
     await logout();
     router.replace('/login');
@@ -402,29 +364,24 @@ export default function DashboardScreen() {
           </Text>
         </View>
 
-        {/* Operating Branch Card */}
-        <TouchableOpacity
-          style={styles.headerBranchCard}
-          onPress={handleSwitchBranch}
-          activeOpacity={0.85}
-        >
+        {/* Operating Location Card */}
+        <View style={styles.headerBranchCard}>
           <View style={styles.headerBranchLeft}>
             <View style={styles.headerBranchIconCircle}>
               <Ionicons name="storefront" size={16} color="#0D7F41" />
             </View>
             <View style={styles.headerBranchTextCol}>
-              <Text style={styles.headerBranchOverline}>ACTIVE LOCATION</Text>
+              <Text style={styles.headerBranchOverline}>STORE</Text>
               <Text style={styles.headerBranchName} numberOfLines={1}>
                 {branchDisplayName}
               </Text>
             </View>
           </View>
 
-          <View style={styles.headerBranchSwitchPill}>
-            <Text style={styles.headerBranchSwitchText}>Switch</Text>
-            <Ionicons name="swap-horizontal" size={14} color="#FFFFFF" />
+          <View style={styles.activeBadge}>
+            <Text style={styles.activeBadgeText}>Active</Text>
           </View>
-        </TouchableOpacity>
+        </View>
       </View>
 
       {/* Main Home Content */}
@@ -1160,70 +1117,21 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* 2. Shops Section */}
+        {/* 2. Shop Section */}
         <View style={styles.profileSectionHeader}>
-          <Text style={styles.profileSectionTitle}>Shops</Text>
+          <Text style={styles.profileSectionTitle}>Shop</Text>
         </View>
 
         <View style={styles.profileCardGroup}>
-          {loadingBranches && allBranches.length === 0 ? (
-            <View style={styles.profileLoadingRow}>
-              <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={styles.profileLoadingText}>Loading branches...</Text>
+          <View style={styles.shopRow}>
+            <View style={styles.shopInfo}>
+              <Text style={styles.shopName}>{currentBranch?.name ?? 'Rajawaththa Super'}</Text>
+              <Text style={styles.shopCode}>#{currentBranch?.branch_code ?? 'B1'}</Text>
             </View>
-          ) : allBranches.length > 0 ? (
-            allBranches.map((branch, index) => {
-              const isActive = currentBranch?.id === branch.id;
-              const isSwitching = switchingBranchId === branch.id;
-              const isLast = index === allBranches.length - 1;
-
-              return (
-                <TouchableOpacity
-                  key={branch.id}
-                  style={[
-                    styles.shopRow,
-                    !isLast && styles.shopRowDivider,
-                  ]}
-                  onPress={() => handleSelectBranch(branch)}
-                  activeOpacity={0.7}
-                  disabled={isActive || isSwitching}
-                >
-                  <View style={styles.shopInfo}>
-                    <Text style={styles.shopName}>{branch.name}</Text>
-                    <Text style={styles.shopCode}>#{branch.branch_code}</Text>
-                  </View>
-
-                  {isSwitching ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : isActive ? (
-                    <View style={styles.activeBadge}>
-                      <Text style={styles.activeBadgeText}>Active</Text>
-                    </View>
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })
-          ) : (
-            <View style={styles.shopRow}>
-              <View style={styles.shopInfo}>
-                <Text style={styles.shopName}>{currentBranch?.name ?? 'Main Branch'}</Text>
-                <Text style={styles.shopCode}>#{currentBranch?.branch_code ?? '001'}</Text>
-              </View>
-              <View style={styles.activeBadge}>
-                <Text style={styles.activeBadgeText}>Active</Text>
-              </View>
+            <View style={styles.activeBadge}>
+              <Text style={styles.activeBadgeText}>Active</Text>
             </View>
-          )}
-
-          {/* Switch Branch Button */}
-          <TouchableOpacity
-            style={styles.switchBranchButton}
-            onPress={handleSwitchBranch}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="swap-horizontal" size={15} color={colors.primary} />
-            <Text style={styles.switchBranchButtonText}>Switch Branch</Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* 3. Notifications Section */}

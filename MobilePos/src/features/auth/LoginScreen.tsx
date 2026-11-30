@@ -18,7 +18,6 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from './AuthContext';
 import { LoginLockedError } from './authApi';
-import { useBranch } from '../branches/BranchContext';
 import { storage } from '@/lib/storage';
 import { fonts } from '@/constants/fonts';
 import AppBackground from '@/components/AppBackground';
@@ -43,7 +42,6 @@ const BRAND = {
 export default function LoginScreen() {
   const router = useRouter();
   const { login } = useAuth();
-  const { clearBranch } = useBranch();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -102,8 +100,7 @@ export default function LoginScreen() {
     try {
       const success = await login(trimmed, password);
       if (success) {
-        await clearBranch();
-        router.replace('/select-branch');
+        router.replace('/');
         return;
       } else {
         setError('Invalid credentials. Please verify and try again.');

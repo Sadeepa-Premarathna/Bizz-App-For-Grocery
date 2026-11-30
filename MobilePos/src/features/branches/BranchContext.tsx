@@ -1,8 +1,14 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { storage, type StoredBranch } from '@/lib/storage';
 
+export const DEFAULT_BRANCH: StoredBranch = {
+  id: 'b0000000-0000-0000-0000-000000000001',
+  name: 'Rajawaththa Super',
+  branch_code: 'B1',
+};
+
 interface BranchContextValue {
-  currentBranch: StoredBranch | null;
+  currentBranch: StoredBranch;
   loading: boolean;
   selectBranch: (branch: StoredBranch) => Promise<void>;
   clearBranch: () => Promise<void>;
@@ -11,27 +17,8 @@ interface BranchContextValue {
 const BranchContext = createContext<BranchContextValue | null>(null);
 
 export function BranchProvider({ children }: { children: ReactNode }) {
-  const [currentBranch, setCurrentBranch] = useState<StoredBranch | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-
-    storage.getBranch()
-      .then((branch) => {
-        if (mounted) setCurrentBranch(branch);
-      })
-      .catch((err) => {
-        console.warn('Could not read branch from storage:', err);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const [currentBranch, setCurrentBranch] = useState<StoredBranch>(DEFAULT_BRANCH);
+  const loading = false;
 
   const selectBranch = useCallback(async (branch: StoredBranch) => {
     await storage.setBranch(branch);
@@ -39,8 +26,8 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearBranch = useCallback(async () => {
-    await storage.clearBranch();
-    setCurrentBranch(null);
+    await storage.setBranch(DEFAULT_BRANCH);
+    setCurrentBranch(DEFAULT_BRANCH);
   }, []);
 
   return (
