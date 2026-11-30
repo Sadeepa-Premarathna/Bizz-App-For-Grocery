@@ -39,6 +39,7 @@ import TopProductsCard from '../reports/TopProductsCard';
 import CashDrawerCard from '../cash/CashDrawerCard';
 import StockOverviewCard from '../inventory/StockOverviewCard';
 import { cashSessionApi, type TodayCashSessionSummary } from '../cash/cashSessionApi';
+import { creditCustomersApi, type CreditCustomersOverview } from '../credits/creditCustomersApi';
 import { DAILY_VIEW_FIRST_STEP } from '@/components/BarDetailPanel';
 import { useNotifications } from '../notifications/NotificationContext';
 
@@ -83,6 +84,9 @@ export default function DashboardScreen() {
   const [cashSession, setCashSession] = useState<TodayCashSessionSummary | null>(null);
   const [loadingCashSession, setLoadingCashSession] = useState(true);
 
+  // Credit Customers summary data
+  const [creditOverview, setCreditOverview] = useState<CreditCustomersOverview | null>(null);
+
   // Applies one round of home-screen results. Never shows Rs 0 / 0 low
   // stock as if it were real when a load failed.
   const applyDashboardResults = useCallback(
@@ -90,13 +94,17 @@ export default function DashboardScreen() {
       invRes: PromiseSettledResult<InventoryRow[]>,
       repRes: PromiseSettledResult<ReportResponse>,
       catRes: PromiseSettledResult<Category[]>,
-      cashRes?: PromiseSettledResult<TodayCashSessionSummary>
+      cashRes?: PromiseSettledResult<TodayCashSessionSummary>,
+      creditRes?: PromiseSettledResult<CreditCustomersOverview>
     ) => {
       setInventoryItems(invRes.status === 'fulfilled' ? invRes.value : []);
       setReportData(repRes.status === 'fulfilled' ? repRes.value : null);
       if (catRes.status === 'fulfilled' && catRes.value.length > 0) setCategories(catRes.value);
       if (cashRes) {
         setCashSession(cashRes.status === 'fulfilled' ? cashRes.value : null);
+      }
+      if (creditRes) {
+        setCreditOverview(creditRes.status === 'fulfilled' ? creditRes.value : null);
       }
       const failed = [repRes, invRes].find((r) => r.status === 'rejected');
       setHomeLoadError(failed?.status === 'rejected' ? describeLoadError(failed.reason) : null);
@@ -116,6 +124,7 @@ export default function DashboardScreen() {
         reportsApi.getReportData(branchId, 'today'),
         productsApi.getCategories(branchId),
         cashSessionApi.getTodaySession(branchId),
+        creditCustomersApi.getOverview(branchId),
       ]),
     [branchId]
   );
@@ -124,8 +133,8 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (!branchId) return;
     let cancelled = false;
-    fetchDashboard().then(([inv, rep, cat, cash]) => {
-      if (!cancelled) applyDashboardResults(inv, rep, cat, cash);
+    fetchDashboard().then(([inv, rep, cat, cash, credit]) => {
+      if (!cancelled) applyDashboardResults(inv, rep, cat, cash, credit);
     });
     return () => {
       cancelled = true;
@@ -143,7 +152,9 @@ export default function DashboardScreen() {
   const onRefresh = useCallback(() => {
     if (!branchId) return;
     setRefreshing(true);
-    fetchDashboard().then(([inv, rep, cat, cash]) => applyDashboardResults(inv, rep, cat, cash));
+    fetchDashboard().then(([inv, rep, cat, cash, credit]) =>
+      applyDashboardResults(inv, rep, cat, cash, credit)
+    );
   }, [branchId, fetchDashboard, applyDashboardResults]);
 
   // Real-time live listener for cash_sessions updates from desktop POS
@@ -518,6 +529,38 @@ export default function DashboardScreen() {
                 <Text style={styles.largeActionSub}>Analytics & growth</Text>
               </TouchableOpacity>
             </View>
+
+            {/* Credit Customers Action Banner */}
+            <TouchableOpacity
+              style={styles.creditCustomersHeroBtn}
+              onPress={() => router.push('/credit-customers' as any)}
+              activeOpacity={0.85}
+            >
+              <View style={styles.creditBtnLeft}>
+                <View style={styles.creditBtnIconBox}>
+                  <Ionicons name="people" size={20} color="#D97706" />
+                </View>
+                <View style={styles.creditBtnTexts}>
+                  <Text style={styles.creditBtnTitle}>Credit Customers</Text>
+                  <Text style={styles.creditBtnSub} numberOfLines={1}>
+                    {creditOverview
+                      ? creditOverview.totalOutstanding > 0
+                        ? `Rs. ${creditOverview.totalOutstanding.toLocaleString('en-LK', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })} due • ${creditOverview.debtorsCount} customer${
+                            creditOverview.debtorsCount === 1 ? '' : 's'
+                          }`
+                        : `${creditOverview.customers.length} customers • All settled`
+                      : 'View customer credit balances'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.creditBtnRight}>
+                <Text style={styles.creditBtnAction}>View</Text>
+                <Ionicons name="arrow-forward" size={14} color="#B45309" />
+              </View>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -2714,5 +2757,64 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontFamily: fonts.semiBold,
     letterSpacing: 0.2,
+  },
+  creditCustomersHeroBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    shadowColor: '#D97706',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  creditBtnLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    marginRight: 8,
+  },
+  creditBtnIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creditBtnTexts: {
+    flex: 1,
+  },
+  creditBtnTitle: {
+    fontSize: 15,
+    fontFamily: fonts.bold,
+    color: '#0F172A',
+  },
+  creditBtnSub: {
+    fontSize: 12,
+    fontFamily: fonts.medium,
+    color: '#B45309',
+    marginTop: 1,
+  },
+  creditBtnRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  creditBtnAction: {
+    fontSize: 12,
+    fontFamily: fonts.bold,
+    color: '#B45309',
   },
 });

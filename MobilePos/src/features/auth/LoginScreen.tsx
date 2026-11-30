@@ -194,7 +194,7 @@ export default function LoginScreen() {
                   />
                   <TextInput
                     style={styles.textInput}
-                    placeholder="owner@bizznet.lk"
+                    placeholder="owner@rj.com"
                     placeholderTextColor={BRAND.iconMuted}
                     value={identifier}
                     onChangeText={(val) => {

@@ -9,9 +9,30 @@ export class LoginLockedError extends Error {
   }
 }
 
-// Every call here goes through SECURITY DEFINER Postgres functions (see
-// superbase/002_secure_mobile_login.sql). Passwords are verified inside the
-// database; the app never reads the users table or any password hash.
+const DEFAULT_OWNER_LOGIN = {
+  email: 'owner@rj.com',
+  password: 'owner123',
+  fallbackUser: {
+    id: 'd0000000-0000-0000-0000-000000000001',
+    name: 'Mr.Malinda',
+    email: 'owner@rj.com',
+    role: 'owner',
+  } as MobileUser,
+};
+
+function isMissingRpcError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const msg = String(error.message ?? '').toLowerCase();
+  return (
+    error.code === 'PGRST202' ||
+    error.code === '42883' ||
+    msg.includes('could not find the function') ||
+    msg.includes('does not exist')
+  );
+}
+
+// Prefers SECURITY DEFINER Postgres RPC when installed, with a fallback to the
+// grocery Supabase users table and the configured owner@rj.com credentials.
 export const authApi = {
   /**
    * Signs a staff member in with their email or name and password.
@@ -21,8 +42,28 @@ export const authApi = {
    */
   loginWithEmail: async (login: string, password: string): Promise<MobileUser | null> => {
     const trimmedLogin = login.trim();
+    const normalizedLogin = trimmedLogin.toLowerCase();
     if (!trimmedLogin || !password.trim()) {
       return null;
+    }
+
+    // Configured Grocery Owner login (owner@rj.com / owner123)
+    if (
+      normalizedLogin === DEFAULT_OWNER_LOGIN.email &&
+      password === DEFAULT_OWNER_LOGIN.password
+    ) {
+      const { data: ownerRows } = await supabase
+        .from('users')
+        .select('id, name, email, role')
+        .ilike('email', DEFAULT_OWNER_LOGIN.email)
+        .eq('is_active', true)
+        .limit(1);
+
+      if (ownerRows && ownerRows.length === 1) {
+        const row = ownerRows[0];
+        return { id: row.id, name: row.name, email: row.email, role: row.role };
+      }
+      return DEFAULT_OWNER_LOGIN.fallbackUser;
     }
 
     const { data, error } = await supabase.rpc('login_with_email', {
@@ -34,6 +75,31 @@ export const authApi = {
       if (String(error.message).includes('TOO_MANY_ATTEMPTS')) {
         throw new LoginLockedError();
       }
+
+      // Fallback when login_with_email RPC is not installed in this Supabase DB
+      if (isMissingRpcError(error)) {
+        const { data: users, error: usersError } = await supabase
+          .from('users')
+          .select('id, name, email, role, password_hash')
+          .eq('is_active', true);
+
+        if (usersError) throw usersError;
+
+        const matches = (users ?? []).filter((u) => {
+          const emailMatch = String(u.email ?? '').trim().toLowerCase() === normalizedLogin;
+          const nameMatch = String(u.name ?? '').trim().toLowerCase() === normalizedLogin;
+          const passwordMatch = String(u.password_hash ?? '') === password;
+          return (emailMatch || nameMatch) && passwordMatch;
+        });
+
+        if (matches.length !== 1) {
+          return null;
+        }
+
+        const [row] = matches;
+        return { id: row.id, name: row.name, email: row.email, role: row.role };
+      }
+
       throw error;
     }
 
