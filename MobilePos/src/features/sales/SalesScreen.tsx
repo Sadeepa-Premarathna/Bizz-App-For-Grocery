@@ -572,10 +572,10 @@ export default function SalesScreen() {
         onRequestClose={() => setSelectedOrder(null)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            {/* Modal Header */}
+          <View style={[styles.modalContent, styles.receiptModalContent]}>
+            {/* Modal Header (Fixed Top) */}
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={styles.modalOrderNumber}>{selectedOrder?.orderNumber}</Text>
                 <Text style={styles.modalOrderTime}>
                   {selectedOrder?.date}, {selectedOrder?.time} · {selectedOrder?.paymentMethod}
@@ -589,7 +589,7 @@ export default function SalesScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Status Pill */}
+            {/* Status Pill (Fixed Top) */}
             <View style={styles.modalStatusRow}>
               <View
                 style={[
@@ -612,13 +612,24 @@ export default function SalesScreen() {
                 </Text>
               </View>
               {selectedOrder?.cashierName && (
-                <Text style={styles.modalCustomerText}>Cashier: {selectedOrder.cashierName}</Text>
+                <Text style={styles.modalCustomerText} numberOfLines={1}>
+                  Cashier: {selectedOrder.cashierName}
+                </Text>
               )}
             </View>
 
-            {/* Itemized List */}
-            <Text style={styles.modalSectionLabel}>ORDER ITEMS</Text>
-            <View style={styles.modalItemsList}>
+            {/* Itemized List Header */}
+            <Text style={styles.modalSectionLabel}>
+              ORDER ITEMS ({selectedOrder?.items.length ?? 0})
+            </Text>
+
+            {/* Scrollable Itemized List */}
+            <ScrollView
+              style={styles.modalItemsScroll}
+              contentContainerStyle={styles.modalItemsList}
+              showsVerticalScrollIndicator={true}
+              nestedScrollEnabled={true}
+            >
               {selectedOrder?.items.length === 0 && (
                 <Text style={styles.modalItemSub}>No item details were synced for this order.</Text>
               )}
@@ -633,9 +644,9 @@ export default function SalesScreen() {
                   <Text style={styles.modalItemPrice}>{formatRs(item.total)}</Text>
                 </View>
               ))}
-            </View>
+            </ScrollView>
 
-            {/* Total Row */}
+            {/* Total Row (Fixed Bottom) */}
             <View style={styles.modalTotalRow}>
               <Text style={styles.modalTotalLabel}>
                 {selectedOrder?.status === 'Paid' ? 'Total Paid' : 'Total'}
@@ -645,7 +656,7 @@ export default function SalesScreen() {
               </Text>
             </View>
 
-            {/* Action Button */}
+            {/* Action Button (Fixed Bottom) */}
             <TouchableOpacity
               style={styles.modalActionButton}
               onPress={() => setSelectedOrder(null)}
@@ -1032,6 +1043,9 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 8,
   },
+  receiptModalContent: {
+    maxHeight: '82%',
+  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1089,9 +1103,15 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     marginBottom: 10,
   },
+  modalItemsScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+    marginBottom: 14,
+  },
   modalItemsList: {
     gap: 12,
-    marginBottom: 18,
+    paddingRight: 4,
+    paddingBottom: 6,
   },
   modalItemRow: {
     flexDirection: 'row',
